@@ -1,0 +1,13 @@
+*.log
+*.dll
+*.exe
+*.lnk
+**/preferences.txt
+v6/work/
+v6/controls/
+v6/runtime-stage.mjs
+v6/StarCourt-Preview.html
+v6/preview.html
+v6/layers.html
+v6/scene.html
+v6/starcourt.css

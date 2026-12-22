@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>星庭 V6 · 背景层实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:#37324b;background:#f6f6fa;display:flex;height:100vh}
+.dark body{background:#191922;color:#edeafa}aside,nav{padding:24px;width:20%}main{flex:1;display:grid;place-items:center;min-width:0}
+button{color:inherit;background:transparent;border:1px solid #9996;border-radius:18px;padding:8px 14px;cursor:pointer}
+textarea{display:block;width:100%;padding:18px;border:1px solid #9995;border-radius:20px;background:#8881;color:inherit}
+section{width:75%}h1{font-weight:500;text-align:center}aside{border-left:1px solid #9993}small{opacity:.65}
+main{position:relative;isolation:isolate;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:none;pointer-events:none;z-index:-1}section{background:#ffffffc9;padding:24px;border-radius:22px;backdrop-filter:blur(8px)}.dark section{background:#171835d9}</style><style id="skin">/*theme*/</style>
+<nav>Codex<br><br><button id="route">新聊天</button></nav>
+<main class="@chat" data-request-input-activity-root><iframe id="art" title="星庭动画" tabindex="-1" aria-hidden="true" sandbox="allow-scripts"></iframe><section><h1>星庭 · 群星</h1><textarea placeholder="试试在星空上输入文字"></textarea></section></main>
+<aside><button id="mode" title="左键切换明暗，右键设置">✦ 星庭</button><p id="settings" hidden><label><input type="checkbox" checked> 星空背景</label><br><label><input id="motion" type="checkbox"> 动画</label><br><label>浓度 <input type="range" min="0" max="100" id="alpha" value="100" style="width:100%"></label></p><p>独立预览区</p><small>V6 · 本地布局模拟</small></aside>
+<script>
+const main=document.querySelector('main'),root=document.documentElement
+const bg=e=>getComputedStyle(e).backgroundImage
+route.onclick=()=>{const home=main.className==='@chat';main.className=home?'@home':'@chat';main.toggleAttribute('data-request-input-activity-root',!home);route.textContent=home?'返回对话':'新聊天';document.querySelector('h1').textContent=home?'今天想构建什么？':'星庭 · 群星'}
+mode.onclick=()=>root.classList.toggle('dark')
+mode.oncontextmenu=e=>{e.preventDefault();settings.hidden=!settings.hidden}
+settings.onchange=e=>skin.sheet.disabled=!e.target.checked
+const light=bg(main)
+mode.click()
+const dark=bg(main)
+route.click()
+const ok=light.includes('data:image')&&dark!==light&&bg(main)===dark&&['aside','nav','textarea'].every(k=>bg(document.querySelector(k))==='none')
+mode.click();route.click()
+mode.dispatchEvent(new MouseEvent('contextmenu'))
+const check=settings.querySelector('input')
+check.click()
+const off=bg(main)==='none'&&!settings.hidden
+check.click();settings.hidden=true
+root.dataset.test=ok&&off&&bg(main)===light?'PASS':'FAIL'
+const art=document.querySelector('iframe'),motion=document.querySelector('#motion'),alpha=document.querySelector('#alpha')
+motion.checked=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function sync(){
+ art.hidden=!check.checked
+ art.style.opacity=alpha.value/100
+ skin.sheet.disabled=!check.checked
+ art.contentWindow.postMessage({type:'starcourt',dark:root.classList.contains('dark'),motion:motion.checked&&check.checked&&!document.hidden},'*')
+}
+settings.onchange=sync
+alpha.oninput=()=>art.style.opacity=alpha.value/100
+mode.addEventListener('click',sync)
+document.addEventListener('visibilitychange',sync)
+window.addEventListener('message',e=>{
+ if(e.source!==art.contentWindow)return
+ if(e.data?.type==='ready')sync()
+ if(e.data?.type==='painted')root.dataset.scene=e.data.height===art.clientHeight&&e.data.dark===root.classList.contains('dark')?'PASS':'FAIL'
+})
+art.src='scene.html'
+</script></html>
+
