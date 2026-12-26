@@ -4,6 +4,10 @@
 
 为 Windows 版 Codex 点亮一片会呼吸的星空
 
+### [⬇ 下载 Windows x64 便携版 · v1.0.1](https://github.com/Alpha709/StarCourt/releases/download/v1.0.1/StarCourt-v1.0.1-win-x64.zip)
+
+**14.6 MiB · 免编译**　|　需安装 Node.js 24　|　[查看最新发布](https://github.com/Alpha709/StarCourt/releases/latest)
+
 [日与夜](#日与夜)　·　[动态预览](#动态预览)　·　[安装](#安装)　·　[许可](#许可)
 
 <picture>
@@ -45,22 +49,33 @@ Pop-Location
 > [!WARNING]
 > 星庭是非官方主题。启动器会在 Codex 运行期间打开本机调试端口，其他本地程序可能借此访问已登录的页面。请仅在可信电脑上使用，按 **Ctrl + Q** 完全退出以关闭端口。
 
-准备 Windows x64、Microsoft Store 版 Codex、PowerShell 7、默认路径安装的 Node.js 24 和 .NET Framework 4.x。已测试的 Codex 版本为 26.1209.5187.0。客户端更新可能影响布局或切换功能。
+### 便携版
 
-1. 下载并解压源码，在项目根目录用 PowerShell 7 运行下方命令。
+需要 Windows x64、Microsoft Store 版 Codex 和默认路径安装的 [Node.js 24](https://nodejs.org/zh-cn/download)。启动器未签名，使用 Windows PowerShell 运行本地脚本。
+
+1. [下载 StarCourt v1.0.1](https://github.com/Alpha709/StarCourt/releases/download/v1.0.1/StarCourt-v1.0.1-win-x64.zip)，完整解压到可写目录，保留 **controls** 文件夹。
 2. 保存工作，按 **Ctrl + Q** 完全退出 Codex。
-3. 双击 **v6/StarCourtLauncher.exe**。可以为它创建桌面快捷方式，命名为「Codex 星庭」。
+3. 双击解压目录里的 **StarCourtLauncher.exe**。左键点击右上角的 **✦ 星庭** 切换明暗，右键打开设置。
+
+**从 v1.0.0 升级**　新版修复了 Skydive 缺少程序包标识的问题。退出后可将旧版的 **controls/preferences.txt** 复制到新版本相同位置，并更新桌面快捷方式。
+
+<details>
+<summary>从源码构建</summary>
+
+另需 PowerShell 7 和 .NET Framework 4.x。在源码根目录运行以下命令。
 
 ~~~powershell
 .\v6\build-daily.ps1
 ~~~
 
-启动器在后台运行 Windows PowerShell 和 Node.js。旧版测试脚本有计时和自动重启逻辑，日常使用请选择上面的启动器。
+完全退出 Codex 后，双击 **v6/StarCourtLauncher.exe**。旧版测试脚本有计时和自动重启逻辑。
+
+</details>
 
 <details>
 <summary>切换失败、日志和恢复原版</summary>
 
-主题切换依赖客户端命令面板。若面板停留在搜索结果，按 Esc 关闭，等聊天区加载完成后重试。日志位于 <code>v6/StarCourt.log</code>，偏好设置位于 <code>v6/controls/preferences.txt</code>。反馈问题前请删去私人信息。
+主题切换依赖客户端命令面板。若面板停留在搜索结果，按 Esc 关闭，等聊天区加载完成后重试。启动器所在目录下的 <code>StarCourt.log</code> 记录运行日志，<code>controls/preferences.txt</code> 保存偏好设置。反馈问题前请删去私人信息。
 
 完全退出后从官方 Codex 图标启动即可恢复原版。若要移除星庭，删除自行创建的快捷方式和项目副本。
 
