@@ -3,7 +3,44 @@ Add-Type -Name Active -Namespace StarCourtWindow -MemberDefinition '[System.Runt
 $ErrorActionPreference='Stop'
 $log=Join-Path $PSScriptRoot 'StarCourt.log'
 function Report-Step($msg){Write-Host $msg; Add-Content $log "$([datetime]::Now.ToString('T')) $msg" -Encoding utf8}
-$exe=Join-Path (Get-AppxPackage OpenAI.Codex).InstallLocation 'app\ChatGPT.exe'
+$package=Get-AppxPackage OpenAI.Codex
+$exe=Join-Path $package.InstallLocation 'app\ChatGPT.exe'
+$appId=$package.PackageFamilyName+'!App'
+# Direct execution loses MSIX identity and breaks the Skydive activation in ChatGPT.
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+namespace StarCourtWindow {
+ [ComImport,Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+ class ActivationManager {}
+ [ComImport,Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+ interface IActivationManager {
+   [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id,
+     [MarshalAs(UnmanagedType.LPWStr)] string args, uint options, out uint processId);
+ }
+ public static class PackageLaunch {
+   static readonly IActivationManager manager=(IActivationManager)new ActivationManager();
+   public static void Check(){ GC.KeepAlive(manager); }
+   public static int Start(string id,string args){
+     uint pid;
+     Marshal.ThrowExceptionForHR(manager.ActivateApplication(id,args,0,out pid));
+     if(pid==0) throw new InvalidOperationException("No activation PID");
+     return checked((int)pid);
+   }
+   [DllImport("kernel32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)]
+   static extern int GetPackageFullName(IntPtr process, ref int length, StringBuilder name);
+   public static string Identity(IntPtr process){
+     int length=512;
+     var name=new StringBuilder(length);
+     int error=GetPackageFullName(process,ref length,name);
+     if(error!=0) throw new System.ComponentModel.Win32Exception(error);
+     return name.ToString();
+   }
+ }
+}
+"@
+[StarCourtWindow.PackageLaunch]::Check()
 $sha=[Security.Cryptography.SHA256]::Create()
 try{$cssHash=[BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes("$PSScriptRoot\embedded.css"))).Replace('-','')}finally{$sha.Dispose()}
 if($cssHash -ne '3BE5CA0E91D7F4154AEA34E7BA557DBC68F6DD71707D6C7F0D8E084CC8EA9F53'){throw 'CSS changed'}
@@ -17,11 +54,16 @@ if($CheckOnly){Write-Output "Ready: $exe";return}
 $lock=New-Object Threading.Mutex($false,'Local\StarCourtDailyLauncher')
 try{$owner=$lock.WaitOne(0)}catch [Threading.AbandonedMutexException]{$owner=$true}
 if(!$owner -or (Get-Process ChatGPT -ErrorAction SilentlyContinue | Where-Object Path -eq $exe)){
- Start-Process -FilePath $exe
+ [void][StarCourtWindow.PackageLaunch]::Start($appId,'')
  return
 }
 try{
- $p=Start-Process -FilePath $exe -ArgumentList '--remote-debugging-address=127.0.0.1','--remote-debugging-port=0' -PassThru
+ $appProcessId=[StarCourtWindow.PackageLaunch]::Start($appId,'--remote-debugging-address=127.0.0.1 --remote-debugging-port=0')
+ $p=Get-Process -Id $appProcessId
+ if($p.Path -ne $exe -or [StarCourtWindow.PackageLaunch]::Identity($p.Handle) -ne $package.PackageFullName){
+  throw 'Codex package identity mismatch'
+ }
+ Report-Step 'Codex package identity verified'
  $limit=[datetime]::Now.AddSeconds(45)
  do{
   Start-Sleep -Milliseconds 800
